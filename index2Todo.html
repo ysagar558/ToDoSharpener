@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToDo List</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.11.0/axios.min.js"></script>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f2f5f7;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      height: 100vh;
+      padding-top: 30px;
+    }
+
+    .container {
+      width: 450px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 20px 25px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    button {
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+
+    li {
+      background: #f9f9f9;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .task-info {
+      flex-grow: 1;
+    }
+
+    .task-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #333;
+    }
+
+    .task-desc {
+      font-size: 13px;
+      color: #555;
+      margin-top: 3px;
+    }
+
+    .btns {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .complete-btn {
+      background-color: #28a745;
+    }
+
+    .complete-btn:hover {
+      background-color: #1e7e34;
+    }
+
+    .delete-btn {
+      background-color: #dc3545;
+    }
+
+    .delete-btn:hover {
+      background-color: #c82333;
+    }
+
+    h3 {
+      margin-top: 25px;
+      color: #444;
+      text-align: center;
+    }
+
+    .done {
+      background-color: #d4edda;
+      color: #155724;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>📝 ToDo List</h2>
+
+    <input type="text" id="taskName" placeholder="Enter task title" />
+    <textarea id="taskDesc" placeholder="Enter description..."></textarea>
+    <button id="addBtn">Add Task</button>
+
+    <h3>📋 ToDo Tasks</h3>
+    <ul id="todoList"></ul>
+
+    <h3>✅ Completed Tasks</h3>
+    <ul id="doneList"></ul>
+  </div>
+
+  <script>
+    const apiURL = "https://crudcrud.com/api/388d1c13bd054c1da406bb2b497235b0/todos"; // Replace with your endpoint
+
+    const taskNameInput = document.getElementById("taskName");
+    const taskDescInput = document.getElementById("taskDesc");
+    const todoList = document.getElementById("todoList");
+    const doneList = document.getElementById("doneList");
+    const addBtn = document.getElementById("addBtn");
+
+    // Fetch and display all tasks
+    async function getTasks() {
+      try {
+        const res = await axios.get(apiURL);
+        todoList.innerHTML = "";
+        doneList.innerHTML = "";
+
+        res.data.forEach(task => {
+          if (task.completed) {
+            displayTask(task, true);
+          } else {
+            displayTask(task, false);
+          }
+        });
+      } catch (err) {
+        console.error("Error fetching tasks:", err);
+      }
+    }
+
+    // Display a single task
+    function displayTask(task, isDone) {
+      const li = document.createElement("li");
+      if (isDone) li.classList.add("done");
+
+      const taskInfo = document.createElement("div");
+      taskInfo.classList.add("task-info");
+
+      const taskTitle = document.createElement("div");
+      taskTitle.classList.add("task-title");
+      taskTitle.textContent = task.title;
+
+      const taskDesc = document.createElement("div");
+      taskDesc.classList.add("task-desc");
+      taskDesc.textContent = task.description;
+
+      taskInfo.appendChild(taskTitle);
+      taskInfo.appendChild(taskDesc);
+
+      const btnDiv = document.createElement("div");
+      btnDiv.classList.add("btns");
+
+      // Delete Button
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "❌";
+      delBtn.classList.add("delete-btn");
+      delBtn.onclick = async () => {
+        try {
+          await axios.delete(`${apiURL}/${task._id}`);
+          li.remove();
+        } catch (err) {
+          console.error("Error deleting task:", err);
+        }
+      };
+
+      // Mark as Completed Button
+      if (!isDone) {
+        const completeBtn = document.createElement("button");
+        completeBtn.textContent = "✅ Done";
+        completeBtn.classList.add("complete-btn");
+        completeBtn.onclick = async () => {
+          try {
+            await axios.put(`${apiURL}/${task._id}`, {
+              title: task.title,
+              description: task.description,
+              completed: true
+            });
+            getTasks(); // refresh lists
+          } catch (err) {
+            console.error("Error marking as completed:", err);
+          }
+        };
+        btnDiv.appendChild(completeBtn);
+      }
+
+      btnDiv.appendChild(delBtn);
+
+      li.appendChild(taskInfo);
+      li.appendChild(btnDiv);
+
+      if (isDone) {
+        doneList.appendChild(li);
+      } else {
+        todoList.appendChild(li);
+      }
+    }
+
+    // Add new task
+    addBtn.addEventListener("click", async () => {
+      const title = taskNameInput.value.trim();
+      const description = taskDescInput.value.trim();
+
+      if (!title || !description) {
+        alert("Please enter both title and description!");
+        return;
+      }
+
+      try {
+        const res = await axios.post(apiURL, { title, description, completed: false });
+        displayTask(res.data, false);
+        taskNameInput.value = "";
+        taskDescInput.value = "";
+      } catch (err) {
+        console.error("Error adding task:", err);
+      }
+    });
+
+    // Load tasks on page load
+    window.addEventListener("DOMContentLoaded", getTasks);
+  </script>
+</body>
+</html>
